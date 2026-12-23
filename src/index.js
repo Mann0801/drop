@@ -276,14 +276,14 @@ async function subscribe(req, env) {
 
 async function notifyOthers(env, origin, item) {
     const jwk = vapidJwk(env);
-    if (!jwk) return;
+    if (!jwk) { console.log('push: no VAPID key'); return; }
     await db(env);
     const { results: subs } = await env.DB.prepare('SELECT id, sub FROM subs WHERE exp > ? AND id != ?').bind(nowS(), origin || '').all();
     const title = `from ${item.d.toLowerCase()}`;
     const body = item.k === 'file' ? item.n : item.p;
     const payload = utf8(JSON.stringify({ title, body: clip(body, 140), key: item.key }));
     await Promise.all(subs.map(async row => {               // the sender is left out by the query
-        const r = await sendPush(JSON.parse(row.sub), payload, jwk).catch(() => null);
+        const r = await sendPush(JSON.parse(row.sub), payload, jwk).catch(e => { console.log('push error', e.message); return null; });
         if (r && (r.status === 404 || r.status === 410))      // unsubscribed
             await env.DB.prepare('DELETE FROM subs WHERE id = ?').bind(row.id).run();
     }));
@@ -382,6 +382,7 @@ self.addEventListener('push', e => {
     if (wins.some(w => w.visibilityState === 'visible' && w.focused)) return;   // already looking at it
     await self.registration.showNotification(d.title || 'drop', {
       body: d.body || 'something new', tag: d.key || 'drop', icon: '/icon.svg', badge: '/icon.svg', data: d,
+      vibrate: [180, 80, 180], renotify: true, requireInteraction: false, silent: false,
     });
   })());
 });
