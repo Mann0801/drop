@@ -322,8 +322,8 @@ const MANIFEST = {
     short_name: 'Drop',
     start_url: '/',
     display: 'standalone',
-    background_color: '#161616',
-    theme_color: '#161616',
+    background_color: '#111214',
+    theme_color: '#111214',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
     share_target: { action: '/', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
 };
@@ -352,4 +352,4 @@ self.addEventListener('notificationclick', e => {
   })());
 });`;
 
-const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#161616"/><rect x="196" y="196" width="120" height="120" rx="24" fill="#8fd18f"/></svg>`;
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#1b1c1f"/><rect x="196" y="196" width="120" height="120" rx="24" fill="#8fd18f"/></svg>`;

@@ -1,160 +1,175 @@
 const I = {
     clip: '<path d="M21 11.5 12.6 19.9a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
-    copy: '<rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5.5A1.5 1.5 0 0 1 6.5 4H15"/>',
-    down: '<path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/>',
-    open: '<path d="M14 4h6v6m0-6-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>',
-    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/>',
+    down: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>',
+    open: '<path d="M14 4h6v6m0-6-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    x: '<path d="M7 7l10 10M17 7 7 17"/>',
+    up: '<path d="M12 19V5m0 0-6 6m6-6 6 6"/>',
     arrow: '<path d="M5 12h14m0 0-6-6m6 6-6 6"/>',
+    bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+    out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
+    text: '<path d="M5 6.5h14M5 11h14M5 15.5h9"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    img: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9.5" cy="9.5" r="1.6"/><path d="m20 15-4.5-4.5L6 20"/>',
+    file: '<path d="M14 3.5H8A2.5 2.5 0 0 0 5.5 6v12A2.5 2.5 0 0 0 8 20.5h8a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3.5V8h4.5"/>',
+    media: '<rect x="4" y="5" width="16" height="14" rx="3.5"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
 };
-const svg = k => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const svg = (k, n = 18) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 
 export const PAGE = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#161616">
-<title>drop</title>
+<meta name="theme-color" content="#111214">
+<title>Drop</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg">
 <style>
   :root {
-    --bg:#161616; --raise:#1d1d1d; --line:#2a2a2a; --line2:#353535;
-    --text:#e6e6e6; --dim:#8a8a8a; --faint:#5c5c5c;
-    --green:#8fd18f; --red:#d98080;
-    --mono:"JetBrains Mono","JetBrainsMono Nerd Font",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-    --ease:cubic-bezier(.2,.7,.2,1);
+    --bg:#111214; --s1:#1b1c1f; --s2:#24262a; --s3:#2e3035; --line:rgba(255,255,255,.06);
+    --text:#f1f2f4; --dim:#9a9ea6; --faint:#62666e;
+    --green:#8fd18f; --red:#f08484;
+    --c-text:#e6c779; --c-link:#7fb3ef; --c-img:#b79cf0; --c-file:#8fd18f; --c-media:#ef94b4;
+    --ease:cubic-bezier(.2,.8,.2,1);
   }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  body { padding:max(20px,env(safe-area-inset-top)) 18px 60px; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+  body { padding:max(18px,env(safe-area-inset-top)) 14px 70px; }
   ::selection { background:var(--green); color:#111; }
-  main { max-width:620px; margin:0 auto; }
+  main { max-width:600px; margin:0 auto; }
   button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
   svg { display:block; }
 
   /* header */
-  header { display:flex; align-items:baseline; gap:14px; padding-bottom:14px; border-bottom:1px solid var(--line); }
-  .mark { font:600 17px var(--mono); letter-spacing:-.5px; display:flex; align-items:center; gap:8px; }
-  .mark::before { content:""; width:9px; height:9px; background:var(--green); border-radius:2px; }
-  .count { font:12px var(--mono); color:var(--faint); }
+  header { display:flex; align-items:center; gap:10px; padding:4px 4px 16px; }
+  .title { font-size:26px; font-weight:700; letter-spacing:-.6px; margin:0; }
+  .count { color:var(--faint); font-size:14px; font-weight:500; margin-top:4px; }
   header .sp { flex:1; }
-  .link { font:12px var(--mono); color:var(--dim); }
-  .link:hover { color:var(--text); }
+  .round { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; color:var(--dim); background:var(--s1); transition:background .15s, color .15s, transform .12s var(--ease); }
+  .round:hover { background:var(--s2); color:var(--text); }
+  .round:active { transform:scale(.92); }
+  .round.on { color:#132013; background:var(--green); }
 
   /* composer */
-  .composer { margin:18px 0 6px; border:1px solid var(--line2); border-radius:8px; background:var(--raise); transition:border-color .15s; overflow:hidden; }
-  .composer:focus-within { border-color:#4a4a4a; }
-  .composer.over { border-color:var(--green); border-style:dashed; }
-  textarea { display:block; width:100%; min-height:76px; resize:vertical; font:inherit; color:var(--text); background:none; border:0; outline:none; padding:14px 14px 6px; }
+  .composer { background:var(--s1); border-radius:22px; padding:4px; transition:box-shadow .2s, background .2s; }
+  .composer:focus-within { box-shadow:0 0 0 1.5px var(--s3); }
+  .composer.over { box-shadow:0 0 0 2px var(--green); background:#1c241d; }
+  textarea { display:block; width:100%; min-height:72px; max-height:40vh; resize:none; font:inherit; font-size:16px; color:var(--text); background:none; border:0; outline:none; padding:12px 14px 4px; }
   textarea::placeholder { color:var(--faint); }
-  .tools { display:flex; align-items:center; gap:4px; padding:6px 8px 8px; }
+  .tools { display:flex; align-items:center; gap:8px; padding:6px; }
   .tools .sp { flex:1; }
-  .tool { display:flex; align-items:center; gap:6px; color:var(--dim); font:12px var(--mono); padding:6px 8px; border-radius:6px; transition:color .12s, background .12s; }
-  .tool:hover { color:var(--text); background:#262626; }
-  .kbd { font:11px var(--mono); color:var(--faint); margin-right:6px; }
-  .send { display:flex; align-items:center; gap:6px; background:var(--green); color:#132013; font:600 13px var(--mono); padding:7px 12px; border-radius:6px; transition:transform .08s, filter .12s; }
-  .send:hover { filter:brightness(1.08); }
-  .send:active { transform:translateY(1px); }
-  .send svg { width:15px; height:15px; }
-  .progress { height:2px; }
-  .progress i { display:block; height:100%; width:0; background:var(--green); transition:width .15s linear; }
+  .tools .round { width:38px; height:38px; background:var(--s2); }
+  .tools .round:hover { background:var(--s3); }
+  .kbd { font-size:12px; color:var(--faint); }
+  .send { display:flex; align-items:center; gap:6px; height:38px; padding:0 16px 0 18px; border-radius:999px; background:var(--green); color:#122012; font-weight:650; font-size:15px; transition:transform .12s var(--ease), filter .15s; }
+  .send:hover { filter:brightness(1.06); }
+  .send:active { transform:scale(.95); }
+  .progress { height:3px; margin:0 18px; border-radius:3px; overflow:hidden; }
+  .progress i { display:block; height:100%; width:0; background:var(--green); border-radius:3px; transition:width .15s linear; }
 
-  /* filter tabs */
-  .tabs { display:flex; gap:18px; margin:18px 0 0; border-bottom:1px solid var(--line); }
-  .tab { font:12px var(--mono); color:var(--faint); padding:0 0 9px; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .12s, border-color .12s; }
-  .tab:hover { color:var(--dim); }
-  .tab.on { color:var(--text); border-color:var(--green); }
-  .tab b { font-weight:400; color:var(--faint); margin-left:5px; }
-  .link.on { color:var(--green); }
+  /* tabs */
+  .tabs { display:flex; gap:4px; padding:4px; margin:16px 0 6px; background:var(--s1); border-radius:999px; }
+  .tab { flex:1; height:34px; border-radius:999px; color:var(--dim); font-size:14px; font-weight:550; display:flex; align-items:center; justify-content:center; gap:6px; transition:background .2s var(--ease), color .2s; }
+  .tab:hover { color:var(--text); }
+  .tab.on { background:var(--s3); color:var(--text); }
+  .tab b { font-weight:500; font-size:12px; color:var(--faint); }
+  .tab.on b { color:var(--dim); }
 
   /* list */
-  .list { margin-top:0; }
-  .day { font:11px var(--mono); color:var(--faint); text-transform:uppercase; letter-spacing:.8px; padding:18px 0 6px; }
-  .row { position:relative; padding:13px 0 14px; border-bottom:1px solid var(--line); }
-  .row.enter { animation:enter .22s var(--ease) both; }
-  .row.out { animation:out .2s var(--ease) forwards; }
-  @keyframes enter { from { opacity:0; transform:translateY(-6px); } }
-  @keyframes out { to { opacity:0; transform:translateX(12px); } }
-  .row.fresh .tag { animation:blink 1.2s steps(2) 2; }
-  @keyframes blink { 50% { opacity:.2; } }
-  .row.pending { opacity:.45; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .day { font-size:13px; font-weight:600; color:var(--faint); padding:14px 6px 2px; }
+  .row { position:relative; background:var(--s1); border-radius:20px; padding:12px 12px 14px; overflow:hidden; transition:background .15s; }
+  .row:hover { background:#1e1f23; }
+  .row.enter { animation:enter .28s var(--ease) both; }
+  .row.out { animation:out .22s var(--ease) forwards; }
+  @keyframes enter { from { opacity:0; transform:translateY(8px) scale(.98); } }
+  @keyframes out { to { opacity:0; transform:scale(.96); } }
+  .row.fresh { animation:enter .28s var(--ease) both, fresh 1.4s ease-out; }
+  @keyframes fresh { 0%,30% { box-shadow:inset 0 0 0 1.5px var(--green); } 100% { box-shadow:inset 0 0 0 1.5px transparent; } }
+  .row.pending { opacity:.55; }
   .row.pending .acts { visibility:hidden; }
-  .row.pending .meta::after { content:"sending…"; color:var(--green); }
-  .row.pending .life { background:var(--green); animation:load 1s linear infinite; }
+  .row.pending .meta::after { content:"Sending…"; color:var(--green); }
+  .row.pending .life i { background:var(--green); animation:load 1s linear infinite; }
   @keyframes load { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 
-  .head { display:flex; align-items:center; gap:10px; min-height:30px; margin:-4px 0 4px; }
-  .tag { font:600 10.5px var(--mono); letter-spacing:.6px; }
-  .t-link { color:#8fb5d9; } .t-text { color:#d4c08a; } .t-img { color:#b9a0d8; } .t-file { color:var(--green); } .t-media { color:#d69aa9; }
-  .who { font:11.5px var(--mono); color:var(--faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
-  .who b { font-weight:400; color:var(--dim); }
-
-  .main { word-break:break-word; white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; }
-  .main.one { white-space:nowrap; display:block; text-overflow:ellipsis; }
-  .main a { color:var(--text); text-decoration:underline; text-decoration-color:#555; text-underline-offset:3px; }
-  .main a:hover { text-decoration-color:var(--text); }
-  .main a .host { color:#8fb5d9; }
-  .thumb { display:block; width:100%; max-height:190px; object-fit:cover; object-position:top; margin:2px 0 8px; border-radius:6px; border:1px solid var(--line2); background:#1d1d1d; opacity:0; transition:opacity .25s; }
-  .thumb.ok { opacity:1; }
-  .meta { font:11.5px var(--mono); color:var(--faint); margin-top:5px; }
-  .life { position:absolute; left:0; right:0; bottom:-1px; height:1px; background:#4a4a4a; transform-origin:left; transition:transform .4s; }
-
-  .acts { display:flex; gap:0; flex:none; margin-right:-6px; opacity:.6; transition:opacity .15s; }
-  .row:hover .acts, .acts:focus-within { opacity:1; }
-  @media (hover:none) { .acts { opacity:1; } }
-  .act { color:var(--dim); padding:6px; border-radius:6px; transition:color .12s, background .12s; }
-  .act:hover { color:var(--text); background:#242424; }
+  .head { display:flex; align-items:center; gap:10px; }
+  .badge { --c:var(--c-file); flex:none; width:36px; height:36px; border-radius:12px; display:grid; place-items:center; color:var(--c); background:color-mix(in srgb, var(--c) 15%, transparent); }
+  .k-text .badge { --c:var(--c-text); } .k-link .badge { --c:var(--c-link); } .k-img .badge { --c:var(--c-img); } .k-media .badge { --c:var(--c-media); }
+  .who { flex:1; min-width:0; line-height:1.25; }
+  .who .name { font-size:14px; font-weight:600; }
+  .who .when { font-size:12.5px; color:var(--faint); }
+  .acts { display:flex; gap:4px; flex:none; }
+  .act { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:var(--dim); background:var(--s2); transition:background .15s, color .15s, transform .12s var(--ease); }
+  .act:hover { background:var(--s3); color:var(--text); }
+  .act:active { transform:scale(.9); }
   .act.del:hover { color:var(--red); }
 
-  .empty { padding:48px 0; text-align:center; font:13px var(--mono); color:var(--faint); }
+  .content { margin:10px 2px 0; }
+  .main { word-break:break-word; white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden; font-size:15.5px; }
+  .main.one { white-space:nowrap; display:block; text-overflow:ellipsis; }
+  .main a { color:var(--text); text-decoration:none; }
+  .main a .host { color:var(--c-link); font-weight:600; }
+  .main a .rest { color:var(--dim); }
+  .file .main { font-weight:550; }
+  .thumb { display:block; width:100%; max-height:200px; object-fit:cover; object-position:top; margin-bottom:10px; border-radius:14px; background:var(--s2); opacity:0; transition:opacity .3s; }
+  .thumb.ok { opacity:1; }
+  .meta { font-size:12.5px; color:var(--faint); margin-top:6px; display:flex; align-items:center; gap:8px; }
+  .life { flex:1; max-width:90px; height:4px; border-radius:4px; background:var(--s2); overflow:hidden; }
+  .life i { display:block; height:100%; border-radius:4px; background:var(--faint); transform-origin:left; transition:transform .4s; }
+
+  .empty { padding:56px 0; text-align:center; color:var(--faint); font-size:14px; }
 
   /* toast */
-  #toast { position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); transform:translate(-50%,8px); font:12.5px var(--mono); color:var(--text); background:#242424; border:1px solid var(--line2); padding:9px 14px; border-radius:6px; opacity:0; transition:opacity .15s, transform .15s var(--ease); pointer-events:none; white-space:nowrap; }
-  #toast.show { opacity:1; transform:translate(-50%,0); }
+  #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translate(-50%,12px) scale(.96); font-size:14px; font-weight:550; color:var(--text); background:var(--s3); padding:10px 18px; border-radius:999px; opacity:0; transition:opacity .18s, transform .22s var(--ease); pointer-events:none; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  #toast.show { opacity:1; transform:translate(-50%,0) scale(1); }
   #toast.bad { color:var(--red); }
 
   /* login */
-  #login { max-width:300px; margin:22vh auto 0; }
-  #login .mark { font-size:22px; margin-bottom:6px; }
-  #login p { color:var(--faint); font:12.5px var(--mono); margin:0 0 22px; }
-  .field { display:flex; border:1px solid var(--line2); border-radius:8px; background:var(--raise); transition:border-color .15s; }
-  .field:focus-within { border-color:#4a4a4a; }
-  .field input { flex:1; min-width:0; font:inherit; color:var(--text); background:none; border:0; outline:none; padding:12px 14px; }
+  #login { max-width:340px; margin:20vh auto 0; text-align:center; }
+  .applogo { width:64px; height:64px; border-radius:20px; background:var(--s1); display:grid; place-items:center; margin:0 auto 16px; }
+  .applogo i { width:22px; height:22px; border-radius:7px; background:var(--green); }
+  #login h1 { font-size:26px; font-weight:700; letter-spacing:-.5px; margin:0 0 4px; }
+  #login p { color:var(--faint); margin:0 0 24px; }
+  .field { display:flex; align-items:center; gap:6px; padding:5px 5px 5px 18px; background:var(--s1); border-radius:999px; transition:box-shadow .2s; }
+  .field:focus-within { box-shadow:0 0 0 1.5px var(--s3); }
+  .field input { flex:1; min-width:0; font:inherit; font-size:16px; color:var(--text); background:none; border:0; outline:none; }
   .field input::placeholder { color:var(--faint); }
-  .field button { color:var(--dim); padding:0 14px; }
-  .field button:hover { color:var(--green); }
-  #lerr { font:12px var(--mono); color:var(--red); min-height:1.5em; margin-top:10px; }
-  #login.shake .field { animation:shake .3s; border-color:var(--red); }
-  @keyframes shake { 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+  .field .send { width:40px; height:40px; padding:0; justify-content:center; }
+  #lerr { color:var(--red); font-size:13.5px; min-height:1.5em; margin-top:12px; }
+  #login.shake .field { animation:shake .3s; box-shadow:0 0 0 1.5px var(--red); }
+  @keyframes shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
 
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
 <div id="login" hidden>
-  <div class="mark">drop</div>
-  <p>between your devices</p>
+  <div class="applogo"><i></i></div>
+  <h1>Drop</h1>
+  <p>Between your devices</p>
   <form id="lf" class="field">
-    <input id="pw" type="password" placeholder="password" autocomplete="current-password" autofocus>
-    <button title="Unlock" aria-label="Unlock">${svg('arrow')}</button>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus>
+    <button class="send" title="Unlock" aria-label="Unlock">${svg('arrow')}</button>
   </form>
   <div id="lerr"></div>
 </div>
 
 <main id="app" hidden>
   <header>
-    <span class="mark">drop</span><span class="count" id="count"></span>
-    <span class="sp"></span><button class="link" id="notify" hidden>notify off</button><button class="link" id="logout">log out</button>
+    <h1 class="title">Drop</h1><span class="count" id="count"></span>
+    <span class="sp"></span>
+    <button class="round" id="notify" title="Notifications" aria-label="Notifications" hidden>${svg('bell')}</button>
+    <button class="round" id="logout" title="Log out" aria-label="Log out">${svg('out')}</button>
   </header>
   <div class="composer" id="drop">
     <textarea id="txt" placeholder="Paste text, a link or an image"></textarea>
     <div class="tools">
-      <button class="tool" id="pick">${svg('clip')}attach</button>
+      <button class="round" id="pick" title="Attach files" aria-label="Attach files">${svg('clip')}</button>
       <input id="file" type="file" multiple hidden>
       <span class="sp"></span>
-      <span class="kbd" id="kbd">ctrl ↵</span>
-      <button class="send" id="send">send ${svg('arrow')}</button>
+      <span class="kbd" id="kbd">Ctrl ↵</span>
+      <button class="send" id="send">Send ${svg('up', 16)}</button>
     </div>
     <div class="progress"><i id="prog"></i></div>
   </div>
@@ -194,7 +209,7 @@ function sync() {
   if (sig !== sync.sig || seen === null) { sync.sig = sig; render(); }
   else { const shown = filter === 'all' ? items : items.filter(i => i.pending || group(i) === filter);
   document.querySelectorAll('.row').forEach((r, i) => { const it = shown[i]; if (!it) return;
-    r.querySelector('.meta').textContent = metaText(it); r.querySelector('.who').innerHTML = whoHTML(it); if (!it.pending) r.querySelector('.life').style.transform = lifeOf(it); }); }
+    r.querySelector('.metatext').textContent = metaText(it); r.querySelector('.when').textContent = ago(it.c); if (!it.pending) r.querySelector('.life i').style.transform = lifeOf(it); }); }
 }
 
 function toast(msg, bad) {
@@ -214,7 +229,7 @@ $('#lf').onsubmit = async e => {
   e.preventDefault(); $('#lerr').textContent = '';
   const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
   if (r.ok) { $('#pw').value = ''; start(); return; }
-  $('#lerr').textContent = ((await r.json().catch(() => ({}))).error || 'wrong password').toLowerCase();
+  $('#lerr').textContent = (await r.json().catch(() => ({}))).error || 'Wrong password';
   const l = $('#login'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake');
 };
 // ---------- notifications ----------
@@ -224,7 +239,7 @@ async function pushState() {
   const reg = await navigator.serviceWorker.ready;
   const sub = await reg.pushManager.getSubscription();
   const on = !!sub && Notification.permission === 'granted';
-  const b = $('#notify'); b.hidden = false; b.textContent = on ? 'notify on' : 'notify off'; b.classList.toggle('on', on);
+  const b = $('#notify'); b.hidden = false; b.classList.toggle('on', on); b.title = on ? 'Notifications on' : 'Turn on notifications';
   if (on) fetch('/api/push', { method: 'POST', headers: { ...H, 'x-device': DEV, 'content-type': 'application/json' }, body: JSON.stringify({ sub }) }).catch(() => {});
   return on;
 }
@@ -234,16 +249,16 @@ $('#notify').onclick = async () => {
   if (sub && Notification.permission === 'granted') {
     await sub.unsubscribe().catch(() => {});
     await fetch('/api/push', { method: 'DELETE', headers: { ...H, 'x-device': DEV } }).catch(() => {});
-    toast('notifications off'); return pushState();
+    toast('Notifications off'); return pushState();
   }
-  if (await Notification.requestPermission() !== 'granted') return toast('notifications blocked in browser settings', true);
+  if (await Notification.requestPermission() !== 'granted') return toast('Notifications are blocked in browser settings', true);
   try {
     const { key } = await (await api('/api/push')).json();
     if (!key) throw 0;
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-    await pushState(); toast('notifications on');
-  } catch (e) { toast('could not turn on notifications', true); }
+    await pushState(); toast('Notifications on');
+  } catch (e) { toast("Couldn't turn on notifications", true); }
 };
 if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'refresh') load(); });
 
@@ -259,8 +274,8 @@ function upload(fd) {
     x.onload = () => { done();
       if (x.status === 401) { show('login'); return reject(); }
       if (x.status < 300) { try { return resolve(JSON.parse(x.responseText).item); } catch { return resolve(null); } }
-      toast((JSON.parse(x.responseText || '{}').error || 'failed').toLowerCase(), true); reject(); };
-    x.onerror = () => { done(); toast('network error', true); reject(); };
+      toast(JSON.parse(x.responseText || '{}').error || 'Failed', true); reject(); };
+    x.onerror = () => { done(); toast('Network error', true); reject(); };
     x.send(fd);
   });
 }
@@ -285,7 +300,7 @@ async function sendText(text) {
   const fd = new FormData(); fd.append('text', text);
   const t = text.trim();
   const ok = await sendOne(fd, { k: /^https?:\\/\\/\\S+$/i.test(t) ? 'link' : 'text', p: t.slice(0, 300), s: t.length });
-  if (ok) toast('sent');
+  if (ok) toast('Sent');
   return ok;
 }
 async function sendFiles(files) {
@@ -296,7 +311,7 @@ async function sendFiles(files) {
     if (await sendOne(fd, { k: 'file', n: f.name || 'pasted.png', t: f.type || 'application/octet-stream', s: f.size })) n++;
     else return;
   }
-  if (n) toast(n > 1 ? n + ' files sent' : 'sent');
+  if (n) toast(n > 1 ? n + ' files sent' : 'Sent');
 }
 $('#send').onclick = async () => {
   const box = $('#txt'), t = box.value;
@@ -319,14 +334,11 @@ document.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove
 // ---------- list ----------
 const url = k => '/api/items/' + encodeURIComponent(k);
 function size(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(0) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
-function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : Math.floor(s / 3600) + 'h ago'; }
+function ago(t) { const s = (Date.now() - t) / 1000; return s < 60 ? 'Just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : Math.floor(s / 3600) + ' hr ago'; }
 function left(exp) { if (!exp) return ''; const h = (exp * 1000 - Date.now()) / 3600e3; return (h >= 1 ? Math.floor(h) + 'h' : Math.max(1, Math.round(h * 60)) + 'm') + ' left'; }
 function lifeOf(it) { return 'scaleX(' + Math.max(0, Math.min(1, (it.exp * 1000 - Date.now()) / 86400e3)) + ')'; }
-function whoHTML(it) {
-  const mine = it.d === ME;
-  return (mine ? '<b>sent</b>' : 'from <b>' + it.d.toLowerCase() + '</b>') + '  ·  ' + ago(it.c);
-}
-function metaText(it) { return it.pending ? '' : [it.k === 'file' ? size(it.s) : null, left(it.exp)].filter(Boolean).join('  ·  '); }
+function whoName(it) { return it.d === ME ? 'You' : 'From ' + it.d; }
+function metaText(it) { return it.pending ? '' : [it.k === 'file' ? size(it.s) : null, left(it.exp)].filter(Boolean).join(' · '); }
 function kind(it) {
   if (it.k !== 'file') return it.k;
   return /^image\\//.test(it.t) ? 'img' : /^(video|audio)\\//.test(it.t) ? 'media' : 'file';
@@ -334,24 +346,24 @@ function kind(it) {
 function act(icon, title, fn, cls) { const b = document.createElement('button'); b.className = 'act' + (cls ? ' ' + cls : ''); b.innerHTML = ICON[icon]; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; }
 
 async function download(it) {
-  toast('downloading…');
+  toast('Downloading…');
   try {
     const r = await api(url(it.key)); if (!r.ok) throw 0;
     const href = URL.createObjectURL(await r.blob());
     const a = document.createElement('a'); a.href = href; a.download = it.n || 'file';
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(href), 60000);
-    toast('saved');
-  } catch { toast('download failed', true); }
+    toast('Saved');
+  } catch { toast('Download failed', true); }
 }
 async function copyItem(it) {
   try {
     const text = it.p.length < it.s ? await (await api(url(it.key))).text() : it.p;
-    await navigator.clipboard.writeText(text); toast('copied');
-  } catch { toast('copy failed', true); }
+    await navigator.clipboard.writeText(text); toast('Copied');
+  } catch { toast('Copy failed', true); }
 }
 
-const TABS = [['all', 'all'], ['text', 'text'], ['link', 'links'], ['file', 'files']];
+const TABS = [['all', 'All'], ['text', 'Text'], ['link', 'Links'], ['file', 'Files']];
 const group = it => it.k === 'file' ? 'file' : it.k;
 function renderTabs() {
   const nav = $('#tabs'); nav.textContent = '';
@@ -369,26 +381,29 @@ function render() {
   const all = items;
   const shown = filter === 'all' ? all : all.filter(i => i.pending || group(i) === filter);
   const list = $('#list'); list.textContent = '';
-  $('#count').textContent = items.length ? items.length + (items.length === 1 ? ' item' : ' items') : '';
+  $('#count').textContent = items.length || '';
   if (!shown.length) {
     const e = document.createElement('div'); e.className = 'empty';
-    e.textContent = all.length ? 'nothing in ' + TABS.find(t => t[0] === filter)[1] + '.' : 'nothing here. send something from any device.';
+    e.textContent = all.length ? 'No ' + TABS.find(t => t[0] === filter)[1].toLowerCase() + ' right now' : 'Nothing here yet. Send something from any device.';
     list.append(e); seen = new Set(all.map(i => i.key)); return;
   }
   const first = seen === null;
   let day = '';
   shown.forEach(it => {
-    const label = new Date().toDateString() === new Date(it.c).toDateString() ? 'today' : 'yesterday';
+    const label = new Date().toDateString() === new Date(it.c).toDateString() ? 'Today' : 'Yesterday';
     if (label !== day) { day = label; const h = document.createElement('div'); h.className = 'day'; h.textContent = label; list.append(h); }
 
     const k = kind(it);
-    const row = document.createElement('div'); row.className = 'row';
+    const row = document.createElement('div'); row.className = 'row k-' + k + (it.k === 'file' ? ' file' : '');
     if (first) row.classList.add('enter');
     else if (!seen.has(it.key)) row.classList.add('enter', 'fresh');
 
     const head = document.createElement('div'); head.className = 'head';
-    const tag = document.createElement('span'); tag.className = 'tag t-' + k; tag.textContent = k.toUpperCase();
-    const who = document.createElement('span'); who.className = 'who'; who.innerHTML = whoHTML(it);
+    const badge = document.createElement('div'); badge.className = 'badge'; badge.innerHTML = ICON[k];
+    const who = document.createElement('div'); who.className = 'who';
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = whoName(it);
+    const wh = document.createElement('div'); wh.className = 'when'; wh.textContent = ago(it.c);
+    who.append(nm, wh);
     const content = document.createElement('div'); content.className = 'content';
     if (it.pending) row.classList.add('pending');
     if (!it.pending && k === 'img' && /^image\\/(png|jpeg|gif|webp|avif)$/.test(it.t)) {
@@ -401,10 +416,15 @@ function render() {
       const a = document.createElement('a'); a.href = it.p; a.target = '_blank'; a.rel = 'noopener noreferrer';
       const bare = it.p.replace(/^https?:\\/\\/(www\\.)?/, ''), cut = bare.search(/[\\/?#]/);
       const host = document.createElement('span'); host.className = 'host'; host.textContent = cut < 0 ? bare : bare.slice(0, cut);
-      a.append(host, cut < 0 ? '' : bare.slice(cut)); main.append(a);
+      const rest = document.createElement('span'); rest.className = 'rest'; rest.textContent = cut < 0 ? '' : bare.slice(cut);
+      a.append(host, rest); main.append(a);
     } else if (it.k === 'file') { main.classList.add('one'); main.textContent = it.n; main.title = it.n; }
     else main.textContent = it.p + (it.p.length < it.s ? '…' : '');
-    const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = metaText(it);
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const life = document.createElement('div'); life.className = 'life'; life.title = 'Time left';
+    const fill = document.createElement('i'); if (!it.pending) fill.style.transform = lifeOf(it); life.append(fill);
+    const mt = document.createElement('span'); mt.className = 'metatext'; mt.textContent = metaText(it);
+    meta.append(life, mt);
     content.append(main, meta);
 
     const acts = document.createElement('div'); acts.className = 'acts';
@@ -419,9 +439,8 @@ function render() {
       api(url(it.key), { method: 'DELETE', headers: H }).catch(() => {});
     }, 'del'));
 
-    const life = document.createElement('div'); life.className = 'life'; life.title = 'time left'; if (!it.pending) life.style.transform = lifeOf(it);
-    head.append(tag, who, acts);
-    row.append(head, content, life); list.append(row);
+    head.append(badge, who, acts);
+    row.append(head, content); list.append(row);
   });
   seen = new Set(items.map(i => i.key));
 }
