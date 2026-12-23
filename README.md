@@ -5,7 +5,7 @@
 It runs on Cloudflare's free tier, so it costs nothing, works when your computer is off, and opens in any browser. There's no app to install and no account to sign up for, just one password that you set.
 
 <p>
-  <img src="docs/screenshot.png" width="320" alt="Drop on a phone, showing a list of sent text, links and images">
+  <img src="docs/drop-list.png" width="320" alt="Drop on a phone, showing a list of sent text, links and images">
   &nbsp;&nbsp;
   <img src="docs/login.png" width="320" alt="Drop login screen">
 </p>
