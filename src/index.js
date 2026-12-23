@@ -172,7 +172,7 @@ async function getItem(env, key, inline) {
     return new Response(value, {
         headers: {
             'content-type': type,
-            'content-disposition': `${safeInline ? 'inline' : 'attachment'}; filename*=UTF-8''${name}`,
+            'content-disposition': `${safeInline ? 'inline' : 'attachment'}; filename="${metadata.n.replace(/[^\x20-\x7e]|["\\]/g, '_')}"; filename*=UTF-8''${name}`,
             'cache-control': 'private, max-age=86400, immutable',
             'x-content-type-options': 'nosniff',
             'content-security-policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",

@@ -169,6 +169,22 @@ function emoji(it) {
 function btn(label, title, fn) { const b = document.createElement('button'); b.className = 'ghost'; b.textContent = label; b.title = title; b.onclick = fn; return b; }
 const url = k => '/api/items/' + encodeURIComponent(k);
 
+async function download(it) {
+  // Fetch with our login cookie and save from memory; Android's download
+  // manager doesn't reliably send the cookie on its own.
+  toast('Downloading…');
+  try {
+    const r = await api(url(it.key));
+    if (!r.ok) throw new Error();
+    const blob = await r.blob();
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = href; a.download = it.n || 'file';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 60000);
+    toast('Saved');
+  } catch { toast('Download failed'); }
+}
+
 async function copyItem(it) {
   try {
     const text = it.p.length < it.s ? await (await api(url(it.key))).text() : it.p;
@@ -194,7 +210,7 @@ function render() {
     const acts = document.createElement('div'); acts.className = 'acts';
     if (it.k === 'file') {
       if (/^(image\\/|application\\/pdf|video\\/|audio\\/)/.test(it.t)) acts.append(btn('👁', 'Open', () => window.open(url(it.key) + '?inline', '_blank', 'noopener')));
-      acts.append(btn('⬇', 'Download', () => { const a = document.createElement('a'); a.href = url(it.key); a.download = it.n; a.click(); }));
+      acts.append(btn('⬇', 'Download', () => download(it)));
     } else acts.append(btn('⧉', 'Copy', () => copyItem(it)));
     acts.append(btn('✕', 'Delete', async () => {
       row.style.opacity = .4;
