@@ -174,13 +174,35 @@ function db(env) {
     ready ??= env.DB.batch([
         env.DB.prepare('CREATE TABLE IF NOT EXISTS items (key TEXT PRIMARY KEY, exp INTEGER NOT NULL, meta TEXT NOT NULL)'),
         env.DB.prepare('CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, sub TEXT NOT NULL, exp INTEGER NOT NULL)'),
+        env.DB.prepare('CREATE TABLE IF NOT EXISTS state (k TEXT PRIMARY KEY, v TEXT NOT NULL)'),
     ]).catch(e => { ready = null; throw e; });
     return ready;
 }
 const nowS = () => Math.floor(Date.now() / 1000);
 
+// One-time copy of items saved before the list moved to D1. KV listing may be over its
+// daily limit, so it's retried at most every 10 minutes until it works once.
+let migrated = false, lastTry = 0;
+async function migrateFromKv(env) {
+    if (migrated || Date.now() - lastTry < 600e3) return;
+    lastTry = Date.now();
+    if (await env.DB.prepare("SELECT 1 FROM state WHERE k = 'kv-migrated'").first()) { migrated = true; return; }
+    const rows = [];
+    let cursor;
+    do {
+        const r = await env.DROP.list({ prefix: 'i:', cursor, limit: 1000 });
+        for (const k of r.keys) if (k.metadata && k.expiration)
+            rows.push(env.DB.prepare('INSERT OR IGNORE INTO items (key, exp, meta) VALUES (?, ?, ?)').bind(k.name, k.expiration, JSON.stringify(k.metadata)));
+        cursor = r.list_complete ? null : r.cursor;
+    } while (cursor);
+    rows.push(env.DB.prepare("INSERT OR REPLACE INTO state (k, v) VALUES ('kv-migrated', ?)").bind(String(Date.now())));
+    await env.DB.batch(rows);
+    migrated = true;
+}
+
 async function listItems(env) {
     await db(env);
+    await migrateFromKv(env).catch(() => {});
     const { results } = await env.DB.prepare('SELECT key, exp, meta FROM items WHERE exp > ? ORDER BY key LIMIT 500').bind(nowS()).all();
     return json({ items: results.map(r => ({ key: r.key, exp: r.exp, ...JSON.parse(r.meta) })) });
 }
