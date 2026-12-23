@@ -137,7 +137,7 @@ async function addItem(req, env) {
         if (file.size > MAX_FILE) return json({ error: 'Max 25 MB per file' }, 413);
         const meta = { k: 'file', n: clip(file.name || 'file', 120), t: clip(file.type || 'application/octet-stream', 80), s: file.size, c: now, d: from };
         await env.DROP.put(key, await file.arrayBuffer(), { expirationTtl: TTL, metadata: meta });
-        return json({ ok: true, key });
+        return json({ ok: true, item: { key, exp: Math.floor(now / 1000) + TTL, ...meta } });
     }
 
     const text = String(form.get('text') || '').trim();
@@ -146,7 +146,7 @@ async function addItem(req, env) {
     const isLink = /^https?:\/\/\S+$/i.test(text);
     const meta = { k: isLink ? 'link' : 'text', p: clip(text, 300), s: text.length, c: now, d: from };
     await env.DROP.put(key, text, { expirationTtl: TTL, metadata: meta });
-    return json({ ok: true, key });
+    return json({ ok: true, item: { key, exp: Math.floor(now / 1000) + TTL, ...meta } });
 }
 
 async function listItems(env) {

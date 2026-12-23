@@ -69,6 +69,12 @@ export const PAGE = `<!DOCTYPE html>
   @keyframes enter { from { opacity:0; transform:translateY(-6px); } }
   @keyframes out { to { opacity:0; transform:translateX(12px); } }
   .row.fresh .tag { animation:blink 1.2s steps(2) 2; }
+  .row.pending { opacity:.45; }
+  .row.pending .acts { visibility:hidden; }
+  .row.pending .meta::after { content:"  ·  sending…"; color:var(--green); }
+  .row.pending .life { background:var(--green); animation:load 1s linear infinite; transform-origin:left; }
+  @keyframes load { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  .send.busy { opacity:.6; pointer-events:none; }
   @keyframes blink { 50% { opacity:.2; } }
 
   .tag { font:600 10.5px var(--mono); letter-spacing:.6px; padding-top:3px; }
@@ -149,7 +155,29 @@ export const PAGE = `<!DOCTYPE html>
 const $ = s => document.querySelector(s);
 const H = { 'x-drop': '1' };
 const ICON = ${JSON.stringify(Object.fromEntries(Object.keys(I).map(k => [k, svg(k)])))};
-let items = [], timer, seen = null;
+let items = [], server = [], timer, seen = null;
+// Cloudflare's list lags a few seconds behind writes, so remember our own
+// recent sends and deletes and apply them on top of what the server returns.
+const local = new Map();   // key -> item (sending, or sent but not listed yet)
+const gone = new Map();    // key -> time deleted
+let tmpN = 0;
+function merge() {
+  const now = Date.now();
+  for (const [k, t] of gone) if (now - t > 90e3) gone.delete(k);
+  const have = new Set(server.map(i => i.key));
+  for (const [k, it] of local) if (have.has(k) || (!it.pending && now - it.c > 90e3)) local.delete(k);
+  const pend = [...local.values()].filter(i => i.pending).sort((a, b) => b.c - a.c);
+  const rest = [...server, ...[...local.values()].filter(i => !i.pending)].filter(i => !gone.has(i.key));
+  rest.sort((a, b) => a.key < b.key ? -1 : 1);
+  items = [...pend, ...rest];
+}
+function sync() {
+  merge();
+  const sig = JSON.stringify(items.map(i => i.key + (i.pending ? '*' : '')));
+  if (sig !== sync.sig || seen === null) { sync.sig = sig; render(); }
+  else document.querySelectorAll('.row').forEach((r, i) => { const it = items[i]; if (!it) return;
+    r.querySelector('.meta').textContent = metaText(it); if (!it.pending) r.querySelector('.life').style.transform = lifeOf(it); });
+}
 
 function toast(msg, bad) {
   const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show');
@@ -182,27 +210,52 @@ function upload(fd) {
     const done = () => { bar.style.width = '100%'; setTimeout(() => { bar.style.transition = 'none'; bar.style.width = 0; void bar.offsetWidth; bar.style.transition = ''; }, 250); };
     x.onload = () => { done();
       if (x.status === 401) { show('login'); return reject(); }
-      if (x.status < 300) return resolve();
+      if (x.status < 300) { try { return resolve(JSON.parse(x.responseText).item); } catch { return resolve(null); } }
       toast((JSON.parse(x.responseText || '{}').error || 'failed').toLowerCase(), true); reject(); };
     x.onerror = () => { done(); toast('network error', true); reject(); };
     x.send(fd);
   });
 }
+const ME = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Phone' : /Windows/.test(navigator.userAgent) ? 'Windows' : /Macintosh/.test(navigator.userAgent) ? 'Mac' : 'Laptop';
+
+// Show the item straight away, then swap in the saved one.
+async function sendOne(fd, preview) {
+  const tmp = 'tmp:' + (++tmpN);
+  local.set(tmp, { key: tmp, pending: true, c: Date.now(), d: ME, exp: 0, ...preview });
+  sync();
+  try {
+    const item = await upload(fd);
+    local.delete(tmp);
+    if (item) local.set(item.key, item);
+    sync(); return true;
+  } catch {
+    local.delete(tmp); sync(); return false;
+  }
+}
 async function sendText(text) {
-  if (!text.trim()) return;
+  if (!text.trim()) return false;
   const fd = new FormData(); fd.append('text', text);
-  await upload(fd); toast('sent'); load();
+  const t = text.trim();
+  const ok = await sendOne(fd, { k: /^https?:\\/\\/\\S+$/i.test(t) ? 'link' : 'text', p: t.slice(0, 300), s: t.length });
+  if (ok) toast('sent');
+  return ok;
 }
 async function sendFiles(files) {
   let n = 0;
   for (const f of files) {
     if (f.size > 25 * 1024 * 1024) { toast(f.name + ' is over 25 MB', true); continue; }
     const fd = new FormData(); fd.append('file', f, f.name || 'pasted.png');
-    try { await upload(fd); n++; } catch { return; }
+    if (await sendOne(fd, { k: 'file', n: f.name || 'pasted.png', t: f.type || 'application/octet-stream', s: f.size })) n++;
+    else return;
   }
-  if (n) { toast(n > 1 ? n + ' files sent' : 'sent'); load(); }
+  if (n) toast(n > 1 ? n + ' files sent' : 'sent');
 }
-$('#send').onclick = async () => { const t = $('#txt').value; if (!t.trim()) return $('#txt').focus(); await sendText(t); $('#txt').value = ''; };
+$('#send').onclick = async () => {
+  const box = $('#txt'), t = box.value;
+  if (!t.trim()) return box.focus();
+  box.value = '';                      // clear right away; restore if it fails
+  if (!(await sendText(t)) && !box.value) box.value = t;
+};
 $('#txt').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#send').click(); } };
 $('#pick').onclick = () => $('#file').click();
 $('#file').onchange = e => { sendFiles([...e.target.files]); e.target.value = ''; };
@@ -263,7 +316,8 @@ function render() {
 
     const tag = document.createElement('div'); tag.className = 'tag t-' + k; tag.textContent = k.toUpperCase();
     const content = document.createElement('div'); content.className = 'content';
-    if (k === 'img' && /^image\\/(png|jpeg|gif|webp|avif)$/.test(it.t)) {
+    if (it.pending) row.classList.add('pending');
+    if (!it.pending && k === 'img' && /^image\\/(png|jpeg|gif|webp|avif)$/.test(it.t)) {
       const im = new Image(); im.className = 'thumb'; im.loading = 'lazy'; im.alt = '';
       im.onload = () => im.classList.add('ok'); im.src = url(it.key) + '?inline'; content.append(im);
     }
@@ -280,12 +334,12 @@ function render() {
     } else acts.append(act('copy', 'Copy', () => copyItem(it)));
     acts.append(act('x', 'Delete', async () => {
       row.classList.add('out');
-      await api(url(it.key), { method: 'DELETE', headers: H }).catch(() => {});
-      items = items.filter(x => x.key !== it.key); load.sig = JSON.stringify(items.map(i => i.key));
-      setTimeout(render, 180);
+      gone.set(it.key, Date.now()); local.delete(it.key);
+      setTimeout(sync, 180);
+      api(url(it.key), { method: 'DELETE', headers: H }).catch(() => {});
     }, 'del'));
 
-    const life = document.createElement('div'); life.className = 'life'; life.title = 'time left'; life.style.transform = lifeOf(it);
+    const life = document.createElement('div'); life.className = 'life'; life.title = 'time left'; if (!it.pending) life.style.transform = lifeOf(it);
     row.append(tag, content, acts, life); list.append(row);
   });
   seen = new Set(items.map(i => i.key));
@@ -293,12 +347,8 @@ function render() {
 
 async function load() {
   try {
-    const data = await (await api('/api/items')).json();
-    const sig = JSON.stringify(data.items.map(i => i.key));
-    items = data.items;
-    if (sig !== load.sig || seen === null) { load.sig = sig; render(); }
-    else document.querySelectorAll('.row').forEach((r, i) => { const it = items[i]; if (!it) return;
-      r.querySelector('.meta').textContent = metaText(it); r.querySelector('.life').style.transform = lifeOf(it); });
+    server = (await (await api('/api/items')).json()).items;
+    sync();
     return true;
   } catch { return false; }
 }
