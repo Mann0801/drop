@@ -184,6 +184,7 @@ const H = { 'x-drop': '1' };
 const ICON = ${JSON.stringify(Object.fromEntries(Object.keys(I).map(k => [k, svg(k)])))};
 let items = [], server = [], timer, seen = null;
 let filter = localStorage.getItem('drop-filter') || 'all';
+if (!['all', 'text', 'link', 'file'].includes(filter)) filter = 'all';
 const DEV = localStorage.getItem('drop-dev') || (() => {
   const id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   localStorage.setItem('drop-dev', id); return id;
@@ -384,7 +385,7 @@ function render() {
   $('#count').textContent = items.length || '';
   if (!shown.length) {
     const e = document.createElement('div'); e.className = 'empty';
-    e.textContent = all.length ? 'No ' + TABS.find(t => t[0] === filter)[1].toLowerCase() + ' right now' : 'Nothing here yet. Send something from any device.';
+    e.textContent = all.length ? 'No ' + (TABS.find(t => t[0] === filter) || TABS[0])[1].toLowerCase() + ' right now' : 'Nothing here yet. Send something from any device.';
     list.append(e); seen = new Set(all.map(i => i.key)); return;
   }
   const first = seen === null;
@@ -447,10 +448,12 @@ function render() {
 
 async function load() {
   try {
-    server = (await (await api('/api/items')).json()).items;
-    sync();
-    return true;
-  } catch { return false; }
+    const r = await api('/api/items');
+    if (!r.ok) throw new Error('server');
+    server = (await r.json()).items;
+  } catch (e) { if (e.message !== 'login') toast("Can't reach Drop right now", true); return e.message !== 'login'; }
+  try { sync(); } catch (e) { console.error(e); toast('Something went wrong showing the list', true); }
+  return true;
 }
 
 async function start() {
@@ -458,7 +461,7 @@ async function start() {
   show('app');
   pushState();
   clearInterval(timer);
-  timer = setInterval(() => { if (!document.hidden) load(); }, 5000);
+  timer = setInterval(() => { if (!document.hidden) load(); }, 10000);
   const q = new URLSearchParams(location.search);
   const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean);
   if (shared.length) {

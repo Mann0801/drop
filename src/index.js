@@ -45,7 +45,7 @@ async function route(req, env, ctx) {
     if (path === '/api/push' && req.method === 'POST') return subscribe(req, env);
     if (path === '/api/push' && req.method === 'DELETE') {
         const id = devId(req);
-        if (id) await env.DROP.delete(`sub:${id}`);
+        if (id) { await db(env); await env.DB.prepare('DELETE FROM subs WHERE id = ?').bind(id).run(); }
         return json({ ok: true });
     }
 
@@ -53,6 +53,8 @@ async function route(req, env, ctx) {
     const m = p.match(/^\/api\/items\/(i:[0-9]{13}:[a-z0-9]{8})$/);
     if (m && req.method === 'GET') return getItem(env, m[1], url.searchParams.has('inline'));
     if (m && req.method === 'DELETE') {
+        await db(env);
+        await env.DB.prepare('DELETE FROM items WHERE key = ?').bind(m[1]).run();
         await env.DROP.delete(m[1]);
         return json({ ok: true });
     }
@@ -147,6 +149,7 @@ async function addItem(req, env, ctx) {
         const meta = { k: 'file', n: clip(file.name || 'file', 120), t: clip(file.type || 'application/octet-stream', 80), s: file.size, c: now, d: from };
         await env.DROP.put(key, await file.arrayBuffer(), { expirationTtl: TTL, metadata: meta });
         const item = { key, exp: Math.floor(now / 1000) + TTL, ...meta };
+        await saveItem(env, item);
         announce(item);
         return json({ ok: true, item });
     }
@@ -159,19 +162,36 @@ async function addItem(req, env, ctx) {
     const meta = { k: isLink ? 'link' : 'text', p: clip(text, 200), s: text.length, c: now, d: from };
     await env.DROP.put(key, text, { expirationTtl: TTL, metadata: meta });
     const item = { key, exp: Math.floor(now / 1000) + TTL, ...meta };
+    await saveItem(env, item);
     announce(item);
     return json({ ok: true, item });
 }
 
+// The item list and push subscriptions live in D1 (free tier: millions of reads a day).
+// KV only holds the item bodies, so the frequent list polls never touch KV's 1,000 lists/day.
+let ready;
+function db(env) {
+    ready ??= env.DB.batch([
+        env.DB.prepare('CREATE TABLE IF NOT EXISTS items (key TEXT PRIMARY KEY, exp INTEGER NOT NULL, meta TEXT NOT NULL)'),
+        env.DB.prepare('CREATE TABLE IF NOT EXISTS subs (id TEXT PRIMARY KEY, sub TEXT NOT NULL, exp INTEGER NOT NULL)'),
+    ]).catch(e => { ready = null; throw e; });
+    return ready;
+}
+const nowS = () => Math.floor(Date.now() / 1000);
+
 async function listItems(env) {
-    const items = [];
-    let cursor;
-    do {
-        const r = await env.DROP.list({ prefix: 'i:', cursor, limit: 1000 });
-        for (const k of r.keys) if (k.metadata) items.push({ key: k.name, exp: k.expiration, ...k.metadata });
-        cursor = r.list_complete ? null : r.cursor;
-    } while (cursor && items.length < 500);
-    return json({ items });
+    await db(env);
+    const { results } = await env.DB.prepare('SELECT key, exp, meta FROM items WHERE exp > ? ORDER BY key LIMIT 500').bind(nowS()).all();
+    return json({ items: results.map(r => ({ key: r.key, exp: r.exp, ...JSON.parse(r.meta) })) });
+}
+
+async function saveItem(env, item) {
+    await db(env);
+    const { key, exp, ...meta } = item;
+    await env.DB.batch([
+        env.DB.prepare('INSERT OR REPLACE INTO items (key, exp, meta) VALUES (?, ?, ?)').bind(key, exp, JSON.stringify(meta)),
+        env.DB.prepare('DELETE FROM items WHERE exp <= ?').bind(nowS()),
+    ]);
 }
 
 async function getItem(env, key, inline) {
@@ -226,24 +246,24 @@ async function subscribe(req, env) {
     const sub = body.sub;
     if (!id || !sub || typeof sub.endpoint !== 'string' || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth)
         return json({ error: 'bad subscription' }, 400);
-    await env.DROP.put(`sub:${id}`, JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }),
-        { expirationTtl: 90 * 86400, metadata: { d: device(req) } });
+    await db(env);
+    await env.DB.prepare('INSERT OR REPLACE INTO subs (id, sub, exp) VALUES (?, ?, ?)')
+        .bind(id, JSON.stringify({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }), nowS() + 90 * 86400).run();
     return json({ ok: true });
 }
 
 async function notifyOthers(env, origin, item) {
     const jwk = vapidJwk(env);
     if (!jwk) return;
-    const subs = await env.DROP.list({ prefix: 'sub:' });
+    await db(env);
+    const { results: subs } = await env.DB.prepare('SELECT id, sub FROM subs WHERE exp > ? AND id != ?').bind(nowS(), origin || '').all();
     const title = `from ${item.d.toLowerCase()}`;
     const body = item.k === 'file' ? item.n : item.p;
     const payload = utf8(JSON.stringify({ title, body: clip(body, 140), key: item.key }));
-    await Promise.all(subs.keys.map(async k => {
-        if (k.name === `sub:${origin}`) return;              // don't buzz the sender
-        const sub = JSON.parse((await env.DROP.get(k.name)) || 'null');
-        if (!sub) return;
-        const r = await sendPush(sub, payload, jwk).catch(() => null);
-        if (r && (r.status === 404 || r.status === 410)) await env.DROP.delete(k.name);   // unsubscribed
+    await Promise.all(subs.map(async row => {               // the sender is left out by the query
+        const r = await sendPush(JSON.parse(row.sub), payload, jwk).catch(() => null);
+        if (r && (r.status === 404 || r.status === 410))      // unsubscribed
+            await env.DB.prepare('DELETE FROM subs WHERE id = ?').bind(row.id).run();
     }));
 }
 

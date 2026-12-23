@@ -2,7 +2,7 @@
 
 A tiny private page for passing text, links and files between your own devices: phone, laptop, a college PC, anything with a browser. Everything deletes itself after 24 hours.
 
-Runs on Cloudflare Workers + KV, entirely on the free tier. No database, no server, no build step.
+Runs on Cloudflare Workers, KV and D1, entirely on the free tier. No server, no build step.
 
 <img src="docs/screenshot.png" width="360" alt="Drop">
 
@@ -27,6 +27,7 @@ git clone https://github.com/Mann0801/drop && cd drop
 npm install
 npx wrangler login
 npx wrangler kv namespace create DROP   # copy the id into wrangler.toml
+npx wrangler d1 create drop-db          # copy the database_id into wrangler.toml
 npx wrangler deploy
 npx wrangler secret put PASSWORD        # type the password you want
 ```
@@ -52,14 +53,14 @@ npx wrangler dev
 
 - `src/index.js`: the Worker. Login, the items API and file downloads.
 - `src/page.js`: the whole web page (HTML, CSS and JS in one string).
-- Each item is one KV entry with a 24-hour expiry. Its details (name, size, type, sender device) live in the key's metadata, so listing never reads file contents.
+- Each item's content is one KV entry with a 24-hour expiry. Its details (name, size, type, sender device) are a row in D1, so the list the page polls is one cheap SQL query and never touches KV's 1,000 list operations a day. Tables are created on first use.
 - Sessions are an expiry time signed with HMAC, kept in an HttpOnly cookie. Writes also need a custom header, which blocks cross-site form posts.
 - Notifications are standard Web Push (VAPID + aes128gcm encryption), implemented with WebCrypto, so there are no dependencies. Each browser gets a random device ID, so the device that sent something isn't notified about it.
 
 ## Limits (free tier)
 
 - 25 MB per file (KV value limit)
-- 1,000 writes a day (sends + deletes), 100,000 page and API requests a day
+- 1,000 sends + deletes a day (KV writes), 100,000 page and API requests a day
 - 1 GB total storage
 
 ## License

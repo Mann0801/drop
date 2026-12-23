@@ -5,3 +5,8 @@ compatibility_date = "2026-12-01"
 [[kv_namespaces]]
 binding = "DROP"
 id = "REPLACE_WITH_KV_ID"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "drop-db"
+database_id = "REPLACE_WITH_D1_ID"
