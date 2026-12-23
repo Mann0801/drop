@@ -60,8 +60,16 @@ export const PAGE = `<!DOCTYPE html>
   .progress { height:2px; }
   .progress i { display:block; height:100%; width:0; background:var(--green); transition:width .15s linear; }
 
+  /* filter tabs */
+  .tabs { display:flex; gap:18px; margin:18px 0 0; border-bottom:1px solid var(--line); }
+  .tab { font:12px var(--mono); color:var(--faint); padding:0 0 9px; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .12s, border-color .12s; }
+  .tab:hover { color:var(--dim); }
+  .tab.on { color:var(--text); border-color:var(--green); }
+  .tab b { font-weight:400; color:var(--faint); margin-left:5px; }
+  .link.on { color:var(--green); }
+
   /* list */
-  .list { margin-top:10px; }
+  .list { margin-top:0; }
   .day { font:11px var(--mono); color:var(--faint); text-transform:uppercase; letter-spacing:.8px; padding:18px 0 6px; }
   .row { position:relative; display:grid; grid-template-columns:44px 1fr auto; gap:0 12px; align-items:start; padding:12px 0; border-bottom:1px solid var(--line); }
   .row.enter { animation:enter .22s var(--ease) both; }
@@ -134,7 +142,7 @@ export const PAGE = `<!DOCTYPE html>
 <main id="app" hidden>
   <header>
     <span class="mark">drop</span><span class="count" id="count"></span>
-    <span class="sp"></span><button class="link" id="logout">log out</button>
+    <span class="sp"></span><button class="link" id="notify" hidden>notify off</button><button class="link" id="logout">log out</button>
   </header>
   <div class="composer" id="drop">
     <textarea id="txt" placeholder="Paste text, a link or an image"></textarea>
@@ -147,6 +155,7 @@ export const PAGE = `<!DOCTYPE html>
     </div>
     <div class="progress"><i id="prog"></i></div>
   </div>
+  <nav class="tabs" id="tabs"></nav>
   <div class="list" id="list"></div>
 </main>
 <div id="toast"></div>
@@ -156,6 +165,11 @@ const $ = s => document.querySelector(s);
 const H = { 'x-drop': '1' };
 const ICON = ${JSON.stringify(Object.fromEntries(Object.keys(I).map(k => [k, svg(k)])))};
 let items = [], server = [], timer, seen = null;
+let filter = localStorage.getItem('drop-filter') || 'all';
+const DEV = localStorage.getItem('drop-dev') || (() => {
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  localStorage.setItem('drop-dev', id); return id;
+})();
 // Cloudflare's list lags a few seconds behind writes, so remember our own
 // recent sends and deletes and apply them on top of what the server returns.
 const local = new Map();   // key -> item (sending, or sent but not listed yet)
@@ -175,8 +189,9 @@ function sync() {
   merge();
   const sig = JSON.stringify(items.map(i => i.key + (i.pending ? '*' : '')));
   if (sig !== sync.sig || seen === null) { sync.sig = sig; render(); }
-  else document.querySelectorAll('.row').forEach((r, i) => { const it = items[i]; if (!it) return;
-    r.querySelector('.meta').textContent = metaText(it); if (!it.pending) r.querySelector('.life').style.transform = lifeOf(it); });
+  else { const shown = filter === 'all' ? items : items.filter(i => i.pending || group(i) === filter);
+  document.querySelectorAll('.row').forEach((r, i) => { const it = shown[i]; if (!it) return;
+    r.querySelector('.meta').textContent = metaText(it); if (!it.pending) r.querySelector('.life').style.transform = lifeOf(it); }); }
 }
 
 function toast(msg, bad) {
@@ -199,13 +214,43 @@ $('#lf').onsubmit = async e => {
   $('#lerr').textContent = ((await r.json().catch(() => ({}))).error || 'wrong password').toLowerCase();
   const l = $('#login'); l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake');
 };
+// ---------- notifications ----------
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushState() {
+  if (!canPush) return;
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  const on = !!sub && Notification.permission === 'granted';
+  const b = $('#notify'); b.hidden = false; b.textContent = on ? 'notify on' : 'notify off'; b.classList.toggle('on', on);
+  if (on) fetch('/api/push', { method: 'POST', headers: { ...H, 'x-device': DEV, 'content-type': 'application/json' }, body: JSON.stringify({ sub }) }).catch(() => {});
+  return on;
+}
+$('#notify').onclick = async () => {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && Notification.permission === 'granted') {
+    await sub.unsubscribe().catch(() => {});
+    await fetch('/api/push', { method: 'DELETE', headers: { ...H, 'x-device': DEV } }).catch(() => {});
+    toast('notifications off'); return pushState();
+  }
+  if (await Notification.requestPermission() !== 'granted') return toast('notifications blocked in browser settings', true);
+  try {
+    const { key } = await (await api('/api/push')).json();
+    if (!key) throw 0;
+    const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+    await pushState(); toast('notifications on');
+  } catch (e) { toast('could not turn on notifications', true); }
+};
+if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'refresh') load(); });
+
 $('#logout').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); seen = null; show('login'); };
 
 // ---------- sending ----------
 function upload(fd) {
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest(), bar = $('#prog');
-    x.open('POST', '/api/items'); x.setRequestHeader('x-drop', '1');
+    x.open('POST', '/api/items'); x.setRequestHeader('x-drop', '1'); x.setRequestHeader('x-device', DEV);
     x.upload.onprogress = e => { if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
     const done = () => { bar.style.width = '100%'; setTimeout(() => { bar.style.transition = 'none'; bar.style.width = 0; void bar.offsetWidth; bar.style.transition = ''; }, 250); };
     x.onload = () => { done();
@@ -299,13 +344,33 @@ async function copyItem(it) {
   } catch { toast('copy failed', true); }
 }
 
+const TABS = [['all', 'all'], ['text', 'text'], ['link', 'links'], ['file', 'files']];
+const group = it => it.k === 'file' ? 'file' : it.k;
+function renderTabs() {
+  const nav = $('#tabs'); nav.textContent = '';
+  for (const [id, label] of TABS) {
+    const n = id === 'all' ? items.length : items.filter(i => group(i) === id).length;
+    const b = document.createElement('button'); b.className = 'tab' + (filter === id ? ' on' : '');
+    b.textContent = label; const c = document.createElement('b'); c.textContent = n; b.append(c);
+    b.onclick = () => { filter = id; localStorage.setItem('drop-filter', id); seen = null; render(); };
+    nav.append(b);
+  }
+}
+
 function render() {
+  renderTabs();
+  const all = items;
+  const shown = filter === 'all' ? all : all.filter(i => i.pending || group(i) === filter);
   const list = $('#list'); list.textContent = '';
   $('#count').textContent = items.length ? items.length + (items.length === 1 ? ' item' : ' items') : '';
-  if (!items.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'nothing here. send something from any device.'; list.append(e); seen = new Set(); return; }
+  if (!shown.length) {
+    const e = document.createElement('div'); e.className = 'empty';
+    e.textContent = all.length ? 'nothing in ' + TABS.find(t => t[0] === filter)[1] + '.' : 'nothing here. send something from any device.';
+    list.append(e); seen = new Set(all.map(i => i.key)); return;
+  }
   const first = seen === null;
   let day = '';
-  items.forEach(it => {
+  shown.forEach(it => {
     const label = new Date().toDateString() === new Date(it.c).toDateString() ? 'today' : 'yesterday';
     if (label !== day) { day = label; const h = document.createElement('div'); h.className = 'day'; h.textContent = label; list.append(h); }
 
@@ -356,6 +421,7 @@ async function load() {
 async function start() {
   if (!(await load())) return;
   show('app');
+  pushState();
   clearInterval(timer);
   timer = setInterval(() => { if (!document.hidden) load(); }, 5000);
   const q = new URLSearchParams(location.search);
