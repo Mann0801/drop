@@ -42,7 +42,8 @@ async function route(req, env) {
     if (path === '/api/items' && req.method === 'GET') return listItems(env);
     if (path === '/api/items' && req.method === 'POST') return addItem(req, env);
 
-    const m = path.match(/^\/api\/items\/(i:[0-9]{13}:[a-z0-9]{8})$/);
+    let p = path; try { p = decodeURIComponent(path); } catch {}
+    const m = p.match(/^\/api\/items\/(i:[0-9]{13}:[a-z0-9]{8})$/);
     if (m && req.method === 'GET') return getItem(env, m[1], url.searchParams.has('inline'));
     if (m && req.method === 'DELETE') {
         await env.DROP.delete(m[1]);
